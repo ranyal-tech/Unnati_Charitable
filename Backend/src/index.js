@@ -90,6 +90,18 @@ app.use((err, _req, res, _next) => {
 app.listen(PORT, () => {
   console.log(`Server running on port ${PORT}`);
   console.log('Backend build check:', new Date().toISOString());
-  logCashfreeConfig();
-  require('./services/emailService').logEmailConfig();
+  // Startup config logging must never crash the server. If Cashfree or email
+  // settings are missing, keep serving the site and API, and log a clear warning;
+  // donation/email requests report their own errors when they are used.
+  try {
+    logCashfreeConfig();
+  } catch (error) {
+    console.error(`Cashfree NOT configured: ${error.message}. Donations will fail until this is fixed.`);
+  }
+
+  try {
+    require('./services/emailService').logEmailConfig();
+  } catch (error) {
+    console.error(`Email NOT configured: ${error.message}. Certificate emails will not be sent.`);
+  }
 });
